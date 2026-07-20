@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cash & Flow — Catatan Pemasukan & Pengeluaran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-deep:#16382C;
+    --green-mid:#2E7D5B;
+    --paper:#F7F6F1;
+    --paper-row:#EFEDE4;
+    --ink:#20241E;
+    --ink-soft:#5C6157;
+    --red:#B5483A;
+    --amber:#E2A73B;
+    --line:#D8D5C9;
+    --radius:10px;
+    font-size:16px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+
+  /* ===== Header ===== */
+  header{
+    background:var(--green-deep);
+    color:var(--paper);
+    padding:28px 20px 88px;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 4px}
+  .brand{
+    display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  }
+  .brand h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:1.7rem;letter-spacing:-0.02em;
+  }
+  .brand small{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:#9DBBA9;
+  }
+
+  /* ===== Kartu saldo (signature: baris buku tabungan) ===== */
+  .passbook{
+    max-width:880px;margin:-62px auto 0;padding:0 20px;
+  }
+  .passbook-card{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;box-shadow:0 8px 24px rgba(22,56,44,.12);
+  }
+  .passbook-row{
+    display:grid;grid-template-columns:1fr auto;align-items:center;
+    padding:14px 20px;border-bottom:1px dashed var(--line);
+  }
+  .passbook-row:last-child{border-bottom:none;background:var(--green-deep);color:var(--paper)}
+  .passbook-row .label{
+    font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;
+  }
+  .passbook-row:last-child .label{color:#9DBBA9}
+  .passbook-row .amount{
+    font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums;
+    font-size:1.05rem;font-weight:600;
+  }
+  .amount.in{color:var(--green-mid)}
+  .amount.out{color:var(--red)}
+  .passbook-row:last-child .amount{font-size:1.35rem;color:var(--paper)}
+
+  /* ===== Layout utama ===== */
+  main{max-width:880px;margin:28px auto 60px;padding:0 20px;display:grid;gap:28px}
+  @media(min-width:760px){
+    main{grid-template-columns:320px 1fr;align-items:start}
+  }
+  h2{
+    font-family:'Space Grotesk',sans-serif;font-size:1.02rem;font-weight:700;
+    margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  h2::after{content:'';flex:1;height:1px;background:var(--line)}
+
+  /* ===== Form ===== */
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  form{display:grid;gap:14px}
+  label{font-size:.78rem;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:5px}
+  input,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:7px;
+    font:inherit;font-size:.92rem;background:var(--paper);color:var(--ink);
+  }
+  input:focus,select:focus,button:focus-visible{
+    outline:2px solid var(--green-mid);outline-offset:1px;border-color:var(--green-mid);
+  }
+  .toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .toggle button{
+    padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--paper);
+    font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;color:var(--ink-soft);
+    transition:all .15s;
+  }
+  .toggle button.active-in{background:var(--green-mid);border-color:var(--green-mid);color:#fff}
+  .toggle button.active-out{background:var(--red);border-color:var(--red);color:#fff}
+  .submit{
+    padding:12px;border:none;border-radius:7px;background:var(--green-deep);color:var(--paper);
+    font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;transition:background .15s;
+  }
+  .submit:hover{background:#1E4A3A}
+
+  /* ===== Filter & daftar ===== */
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .filters select,.filters input{width:auto;flex:1;min-width:120px}
+  .ledger{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .tx{
+    display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;
+    padding:13px 16px;border-bottom:1px solid var(--line);
+  }
+  .tx:nth-child(even){background:var(--paper-row)}
+  .tx:last-child{border-bottom:none}
+  .tx-info .cat{font-weight:600;font-size:.92rem}
+  .tx-info .meta{font-size:.76rem;color:var(--ink-soft);margin-top:2px}
+  .tx .amount{font-size:.95rem;font-weight:600;white-space:nowrap}
+  .tx .del{
+    border:none;background:none;cursor:pointer;color:var(--ink-soft);
+    font-size:1rem;padding:6px;border-radius:6px;line-height:1;
+  }
+  .tx .del:hover{background:#F3E3E1;color:var(--red)}
+  .empty{
+    padding:44px 20px;text-align:center;color:var(--ink-soft);font-size:.9rem;
+  }
+  .empty strong{display:block;font-family:'Space Grotesk',sans-serif;color:var(--ink);margin-bottom:4px}
+
+  .actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .actions button{
+    padding:9px 14px;border:1px solid var(--line);border-radius:7px;background:#fff;
+    font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;color:var(--ink);
+  }
+  .actions button:hover{border-color:var(--green-mid);color:var(--green-mid)}
+  .actions .danger:hover{border-color:var(--red);color:var(--red)}
+
+  .note-storage{font-size:.74rem;color:var(--ink-soft);margin-top:10px;line-height:1.5}
+
+  footer{
+    text-align:center;padding:20px;font-size:.74rem;color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;letter-spacing:.06em;
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <h1>Cash &amp; Flow</h1>
+      <small>Catatan Pemasukan &amp; Pengeluaran</small>
+    </div>
+  </div>
+</header>
+
+<div class="passbook">
+  <div class="passbook-card">
+    <div class="passbook-row">
+      <span class="label">Total Pemasukan</span>
+      <span class="amount in mono" id="totalIn">Rp 0</span>
+    </div>
+    <div class="passbook-row">
+      <span class="label">Total Pengeluaran</span>
+      <span class="amount out mono" id="totalOut">Rp 0</span>
+    </div>
+    <div class="passbook-row">
+      <span class="label">Saldo</span>
+      <span class="amount mono" id="balance">Rp 0</span>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section>
+    <h2>Tambah Transaksi</h2>
+    <div class="card">
+      <form id="txForm">
+        <div class="toggle" role="group" aria-label="Jenis transaksi">
+          <button type="button" id="btnIn" class="active-in">Pemasukan</button>
+          <button type="button" id="btnOut">Pengeluaran</button>
+        </div>
+        <div>
+          <label for="amount">Jumlah (Rp)</label>
+          <input type="text" id="amount" inputmode="numeric" placeholder="cth: 150.000" required>
+        </div>
+        <div>
+          <label for="category">Kategori</label>
+          <select id="category"></select>
+        </div>
+        <div>
+          <label for="date">Tanggal</label>
+          <input type="date" id="date" required>
+        </div>
+        <div>
+          <label for="note">Catatan (opsional)</label>
+          <input type="text" id="note" placeholder="cth: bayar listrik bulan ini" maxlength="80">
+        </div>
+        <button type="submit" class="submit">Simpan Transaksi</button>
+      </form>
+      <p class="note-storage">Data tersimpan otomatis di browser perangkat ini (localStorage). Gunakan tombol <b>Ekspor CSV</b> untuk cadangan.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Riwayat</h2>
+    <div class="filters">
+      <input type="month" id="filterMonth" aria-label="Filter bulan">
+      <select id="filterType" aria-label="Filter jenis">
+        <option value="all">Semua Jenis</option>
+        <option value="in">Pemasukan</option>
+        <option value="out">Pengeluaran</option>
+      </select>
+    </div>
+    <div class="ledger" id="ledger"></div>
+    <div class="actions">
+      <button type="button" id="exportBtn">Ekspor CSV</button>
+      <button type="button" id="clearBtn" class="danger">Hapus Semua Data</button>
+    </div>
+  </section>
+</main>
+
+<footer>cash &amp; flow · berjalan sepenuhnya offline di browser Anda</footer>
+
+<script>
+(function(){
+  'use strict';
+
+  var CATS = {
+    in:  ['Gaji','Bonus/THR','Penjualan','Hadiah','Investasi','Lainnya'],
+    out: ['Makan & Minum','Transportasi','Belanja','Tagihan & Listrik','Kesehatan','Pendidikan','Hiburan','Sosial/Donasi','Lainnya']
+  };
+
+  var memStore = [];
+  function loadTx(){
+    try{
+      var raw = localStorage.getItem('bukukas_tx');
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){ return memStore; }
+  }
+  function saveTx(list){
+    try{ localStorage.setItem('bukukas_tx', JSON.stringify(list)); }
+    catch(e){ memStore = list; }
+  }
+
+  var txList = loadTx();
+  var currentType = 'in';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var form = $('txForm'), amountEl = $('amount'), catEl = $('category'),
+      dateEl = $('date'), noteEl = $('note'),
+      btnIn = $('btnIn'), btnOut = $('btnOut'),
+      ledger = $('ledger'), filterMonth = $('filterMonth'), filterType = $('filterType');
+
+  function fmt(n){
+    return 'Rp ' + Math.abs(n).toLocaleString('id-ID');
+  }
+  function fmtDate(iso){
+    var d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+  }
+
+  function fillCategories(){
+    catEl.innerHTML = '';
+    CATS[currentType].forEach(function(c){
+      var o = document.createElement('option');
+      o.value = c; o.textContent = c;
+      catEl.appendChild(o);
+    });
+  }
+
+  function setType(t){
+    currentType = t;
+    btnIn.className  = t==='in'  ? 'active-in'  : '';
+    btnOut.className = t==='out' ? 'active-out' : '';
+    fillCategories();
+  }
+  btnIn.addEventListener('click', function(){ setType('in'); });
+  btnOut.addEventListener('click', function(){ setType('out'); });
+
+  // format ribuan saat mengetik
+  amountEl.addEventListener('input', function(){
+    var digits = this.value.replace(/\D/g,'');
+    this.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+  });
+
+  function todayISO(){
+    var d = new Date();
+    var m = String(d.getMonth()+1).padStart(2,'0');
+    var day = String(d.getDate()).padStart(2,'0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  dateEl.value = todayISO();
+  filterMonth.value = todayISO().slice(0,7);
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var amount = Number(amountEl.value.replace(/\D/g,''));
+    if(!amount){ amountEl.focus(); return; }
+    txList.push({
+      id: Date.now() + '' + Math.floor(Math.random()*1000),
+      type: currentType,
+      amount: amount,
+      category: catEl.value,
+      date: dateEl.value,
+      note: noteEl.value.trim()
+    });
+    saveTx(txList);
+    amountEl.value = ''; noteEl.value = '';
+    render();
+    amountEl.focus();
+  });
+
+  filterMonth.addEventListener('change', render);
+  filterType.addEventListener('change', render);
+
+  ledger.addEventListener('click', function(e){
+    var btn = e.target.closest('.del');
+    if(!btn) return;
+    var id = btn.getAttribute('data-id');
+    if(confirm('Hapus transaksi ini?')){
+      txList = txList.filter(function(t){ return t.id !== id; });
+      saveTx(txList);
+      render();
+    }
+  });
+
+  $('clearBtn').addEventListener('click', function(){
+    if(txList.length === 0) return;
+    if(confirm('Hapus SEMUA data transaksi? Tindakan ini tidak dapat dibatalkan.')){
+      txList = [];
+      saveTx(txList);
+      render();
+    }
+  });
+
+  $('exportBtn').addEventListener('click', function(){
+    if(txList.length === 0){ alert('Belum ada data untuk diekspor.'); return; }
+    var rows = [['Tanggal','Jenis','Kategori','Jumlah','Catatan']];
+    txList.slice().sort(function(a,b){ return a.date.localeCompare(b.date); })
+      .forEach(function(t){
+        rows.push([t.date, t.type==='in'?'Pemasukan':'Pengeluaran', t.category, t.amount, (t.note||'').replace(/"/g,'""')]);
+      });
+    var csv = rows.map(function(r){
+      return r.map(function(c){ return '"' + c + '"'; }).join(';');
+    }).join('\n');
+    var blob = new Blob(['\uFEFF' + csv], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'cash-and-flow-' + todayISO() + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function render(){
+    // ringkasan total (semua data)
+    var tin = 0, tout = 0;
+    txList.forEach(function(t){
+      if(t.type==='in') tin += t.amount; else tout += t.amount;
+    });
+    $('totalIn').textContent = fmt(tin);
+    $('totalOut').textContent = fmt(tout);
+    var bal = tin - tout;
+    $('balance').textContent = (bal < 0 ? '−' : '') + fmt(bal);
+
+    // daftar terfilter
+    var m = filterMonth.value, ty = filterType.value;
+    var shown = txList.filter(function(t){
+      if(m && t.date.slice(0,7) !== m) return false;
+      if(ty !== 'all' && t.type !== ty) return false;
+      return true;
+    }).sort(function(a,b){
+      return b.date.localeCompare(a.date) || b.id.localeCompare(a.id);
+    });
+
+    if(shown.length === 0){
+      ledger.innerHTML = '<div class="empty"><strong>Belum ada transaksi</strong>Tambahkan transaksi pertama Anda lewat formulir di samping.</div>';
+      return;
+    }
+
+    ledger.innerHTML = shown.map(function(t){
+      var sign = t.type==='in' ? '+' : '−';
+      var cls  = t.type==='in' ? 'in' : 'out';
+      var meta = fmtDate(t.date) + (t.note ? ' · ' + escapeHtml(t.note) : '');
+      return '<div class="tx">' +
+        '<div class="tx-info"><div class="cat">' + escapeHtml(t.category) + '</div>' +
+        '<div class="meta">' + meta + '</div></div>' +
+        '<span class="amount mono ' + cls + '">' + sign + ' ' + fmt(t.amount) + '</span>' +
+        '<button class="del" data-id="' + t.id + '" aria-label="Hapus transaksi">✕</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  fillCategories();
+  render();
+})();
+</script>
+</body>
+</html>
